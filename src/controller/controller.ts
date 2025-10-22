@@ -27,80 +27,75 @@ export class stringController {
 
     private initializeRoutes() {
         this.route.post(
-        "/strings",
-        async (
-            req: Request,
-            res: Response,
-        ) => {
-            const { valid, errors, data} = await validateDto(StringDto, req.body);
+    "/strings",
+    async (req: Request, res: Response) => {
+        
+        const { valid, errors, data } = await validateDto(StringDto, req.body);
 
-            if (!valid) {
-                throw new ApplicationError(
-                    StatusCodes.BAD_REQUEST,
-                    'Invalid request body'
-                );
-            }
+        if (!valid) {
+            throw new ApplicationError(
+                StatusCodes.BAD_REQUEST,
+                'Invalid request body'
+            );
+        }
 
-            const { value } = data;
-            let exists = false
+        const { value } = data;
+
+        
+        const exists = (() => {
             try {
-                try {
-
-                    this.stringstore.get(value);
-                    exists = true;
-                } catch {
-                    exists = false;
-                }
-
-                if (exists) {
-                        throw new ApplicationError(
-                            StatusCodes.CONFLICT,
-                            'string already exist'
-                        );
-                    }
-
-            const isstring = typeof(value) === 'string'
-
-            if (!isstring) {
-                throw new ApplicationError(
-                    StatusCodes.UNPROCESSABLE_ENTITY,
-                    'invalid data type'
-                )
+                this.stringstore.get(value);
+                return true;
+            } catch {
+                return false;
             }
-            const is_palindrome = isPalindrome(value);
-            const value_length = value.length;
-            const value_unique_character = Uniquecharacter(value);
-            const value_word_count = countWords(value);
-            const hashvalue = generateSHA256(value);
-            const value_character_freq = createCharacterFrequency(value);
-            
-            let stringproperties: DataProperties;
+        })();
 
-            stringproperties = {
-                length: value_length,
-                is_palindrome: is_palindrome,
-                unique_characters: value_unique_character,
-                word_count: value_word_count,
-                sha256_hash: hashvalue,
-                character_frequency_map: value_character_freq,
-            }
+        if (exists) {
+            throw new ApplicationError(
+                StatusCodes.CONFLICT, 
+                'String already exists'
+            );
+        }
 
-            let stringdata: StringData;
+        if (typeof value !== 'string') {
+            throw new ApplicationError(
+                StatusCodes.UNPROCESSABLE_ENTITY,
+                'Invalid data type'
+            );
+        }
 
-            stringdata = {
-                id: ulid(),
-                value: value,
-                properties: stringproperties,
-                created_at: new Date().toISOString(),
-            } 
+        const is_palindrome = isPalindrome(value);
+        const value_length = value.length;
+        const value_unique_character = Uniquecharacter(value);
+        const value_word_count = countWords(value);
+        const hashvalue = generateSHA256(value);
+        const value_character_freq = createCharacterFrequency(value);
 
-            this.stringstore.add(value, stringdata);
+        const stringproperties: DataProperties = {
+            length: value_length,
+            is_palindrome,
+            unique_characters: value_unique_character,
+            word_count: value_word_count,
+            sha256_hash: hashvalue,
+            character_frequency_map: value_character_freq,
+        };
 
-            return res.status(200).json(stringdata)
-            } catch (error) {
-                throw error;
-            }       
-        })
+        const stringdata: StringData = {
+            id: ulid(),
+            value,
+            properties: stringproperties,
+            created_at: new Date().toISOString(),
+        };
+
+        
+        this.stringstore.add(value, stringdata);
+
+        
+        return res.status(StatusCodes.CREATED).json(stringdata);
+    }
+);
+
 
 
         this.route.get(

@@ -36,9 +36,13 @@ It supports features like checking palindromes, counting words, calculating uniq
 - npm or yarn
 
 ### Installation
-
-1. Clone the repository:
+Clone the repository:
 
 ```bash
-git clone https://github.com/yourusername/string-analyzer.git
+git clone https://github.com/Temyl/string_analyzer.git
 cd string-analyzer
+
+## Install dependencies:
+npm install
+
+yarn
